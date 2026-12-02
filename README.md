@@ -1,13 +1,24 @@
-# Link Shortener
+# Snip — Link Shortener
 
 A simple link shortener with a clean UI. Runs locally with Node.js and deploys for free on Vercel.
+
+## Live demo
+
+**[link-shortener-umber-phi.vercel.app](https://link-shortener-umber-phi.vercel.app)**
+
+Tap one of the **Try a demo** buttons on the page to shorten a sample link instantly.
+
+![Snip screenshot](docs/screenshot.png)
 
 ## Features
 
 - Paste a long URL and get a short link
 - Short link redirects to the original URL
 - Click count for each link (`/api/stats/:code`)
-- One-click copy button
+- One-click copy button with toast
+- "Try a demo" buttons with sample long URLs
+- Recent links list (saved in your browser) with live click counts
+- Responsive dark UI and custom 404 page
 
 ## Run locally
 

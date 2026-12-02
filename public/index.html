@@ -3,108 +3,430 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Link Shortener</title>
+  <title>Snip — Simple Link Shortener</title>
+  <meta name="description" content="Turn long URLs into short, shareable links. Free and open source." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><path d='M13 19l6-6M11.5 15.5l-2 2a3.5 3.5 0 005 5l2-2M20.5 16.5l2-2a3.5 3.5 0 00-5-5l-2 2' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/></svg>" />
   <style>
+    :root {
+      --bg: #0b0d17;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-2: rgba(255, 255, 255, 0.07);
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #eef0f8;
+      --muted: #9097b1;
+      --accent: #6366f1;
+      --accent-2: #a855f7;
+      --success: #22c55e;
+      --danger: #f87171;
+      --radius: 14px;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: #f4f5f7;
-      color: #1f2328;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+      line-height: 1.5;
+      overflow-x: hidden;
     }
+    /* background glow */
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      width: 520px; height: 520px;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.35;
+      z-index: -1;
+      pointer-events: none;
+    }
+    body::before { background: var(--accent); top: -180px; left: -120px; }
+    body::after { background: var(--accent-2); bottom: -220px; right: -140px; opacity: 0.22; }
+
+    a { color: inherit; }
+    .container { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 20px; }
+
+    /* nav */
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; text-decoration: none; }
+    .logo-mark {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center;
+    }
+    .gh-link {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 14px; color: var(--muted); text-decoration: none;
+      padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px;
+      transition: color .2s, border-color .2s;
+    }
+    .gh-link:hover { color: var(--text); border-color: rgba(255,255,255,.25); }
+
+    /* hero */
+    header.hero { text-align: center; padding: 56px 0 36px; }
+    .badge {
+      display: inline-block; font-size: 13px; color: #c7c9ff;
+      background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(99, 102, 241, 0.35);
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+    }
+    h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.1; letter-spacing: -0.03em; font-weight: 800; }
+    h1 .grad {
+      background: linear-gradient(90deg, #818cf8, #c084fc);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--muted); font-size: 18px; margin-top: 14px; }
+
+    /* card */
     .card {
-      background: #fff;
-      width: 100%;
-      max-width: 520px;
-      padding: 32px;
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
     }
-    h1 { font-size: 26px; margin-bottom: 6px; }
-    p.sub { color: #656d76; margin-bottom: 24px; }
-    form { display: flex; gap: 8px; }
-    input {
-      flex: 1;
-      padding: 12px 14px;
-      font-size: 15px;
-      border: 1px solid #d0d7de;
-      border-radius: 8px;
-      outline: none;
+    form { display: flex; gap: 10px; }
+    .input-wrap { position: relative; flex: 1; }
+    .input-wrap svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+    input[type="text"] {
+      width: 100%; height: 54px;
+      padding: 0 16px 0 46px;
+      font-size: 16px; color: var(--text);
+      background: rgba(0,0,0,.25);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      outline: none; transition: border-color .2s, box-shadow .2s;
     }
-    input:focus { border-color: #2563eb; }
-    button {
-      padding: 12px 18px;
-      font-size: 15px;
-      font-weight: 600;
-      color: #fff;
-      background: #2563eb;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
+    input[type="text"]::placeholder { color: #646b88; }
+    input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(99,102,241,.2); }
+    .btn {
+      height: 54px; padding: 0 26px;
+      font-size: 16px; font-weight: 600; color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none; border-radius: var(--radius); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .15s, box-shadow .2s, opacity .2s;
+      white-space: nowrap;
     }
-    button:hover { background: #1d4ed8; }
-    button:disabled { opacity: 0.6; cursor: default; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(99,102,241,.4); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: .6; cursor: default; transform: none; box-shadow: none; }
+    .spinner {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+      animation: spin .7s linear infinite; display: none;
+    }
+    .loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+    .demo-row span { font-size: 13px; color: var(--muted); margin-right: 2px; }
+    .chip {
+      font-size: 13px; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; cursor: pointer;
+      transition: background .2s, border-color .2s;
+    }
+    .chip:hover { background: rgba(99,102,241,.18); border-color: rgba(99,102,241,.5); }
+
+    .error {
+      display: none; margin-top: 14px; font-size: 14px; color: var(--danger);
+      background: rgba(248,113,113,.08); border: 1px solid rgba(248,113,113,.3);
+      padding: 10px 14px; border-radius: 10px;
+    }
+
+    /* result */
     .result {
-      display: none;
-      margin-top: 20px;
-      padding: 14px;
-      background: #f0f6ff;
-      border: 1px solid #cfe0ff;
-      border-radius: 8px;
-      align-items: center;
-      gap: 10px;
+      display: none; margin-top: 18px; padding: 18px;
+      background: linear-gradient(135deg, rgba(99,102,241,.14), rgba(168,85,247,.1));
+      border: 1px solid rgba(129,140,248,.35);
+      border-radius: var(--radius);
+      animation: pop .35s ease;
     }
-    .result a {
-      flex: 1;
-      color: #2563eb;
-      font-weight: 600;
-      word-break: break-all;
+    @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+    .result-label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #a5a8f5; margin-bottom: 6px; }
+    .result-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .result-main #shortLink {
+      flex: 1; min-width: 200px;
+      font-size: 20px; font-weight: 700; text-decoration: none; word-break: break-all;
     }
-    .result button { padding: 8px 14px; font-size: 14px; }
-    .error { color: #cf222e; margin-top: 14px; display: none; }
-    @media (max-width: 480px) { form { flex-direction: column; } }
+    .result-main #shortLink:hover { text-decoration: underline; }
+    .result-orig { margin-top: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .icon-btn {
+      height: 40px; padding: 0 14px;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 14px; font-weight: 500; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; cursor: pointer; text-decoration: none;
+      transition: background .2s, border-color .2s;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.2); }
+    .icon-btn.primary { background: #fff; color: #111; border-color: #fff; }
+    .icon-btn.primary:hover { background: #e7e7ff; }
+
+    /* sections */
+    section { margin-top: 56px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+    h2 { font-size: 22px; letter-spacing: -0.01em; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .link-btn { background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+    .link-btn:hover { color: var(--danger); }
+
+    /* recent links */
+    .links-list { display: flex; flex-direction: column; gap: 10px; }
+    .link-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      transition: border-color .2s;
+    }
+    .link-item:hover { border-color: rgba(255,255,255,.18); }
+    .link-info { flex: 1; min-width: 0; }
+    .link-short { font-weight: 600; color: #a5b4fc; text-decoration: none; }
+    .link-short:hover { text-decoration: underline; }
+    .link-long { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .clicks {
+      text-align: center; min-width: 58px;
+      font-size: 18px; font-weight: 700;
+    }
+    .clicks small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .empty {
+      text-align: center; padding: 34px 20px; color: var(--muted); font-size: 14px;
+      border: 1px dashed var(--border); border-radius: var(--radius);
+    }
+
+    /* how it works */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .step {
+      padding: 20px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .step-num {
+      width: 30px; height: 30px; border-radius: 9px; margin-bottom: 12px;
+      display: grid; place-items: center; font-weight: 700; font-size: 14px;
+      background: rgba(99,102,241,.18); color: #c7c9ff;
+    }
+    .step h3 { font-size: 16px; margin-bottom: 4px; }
+    .step p { font-size: 14px; color: var(--muted); }
+
+    footer { text-align: center; color: var(--muted); font-size: 13px; padding: 56px 0 34px; }
+    footer a { color: #c7c9ff; }
+
+    /* toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px);
+      background: #fff; color: #111; font-size: 14px; font-weight: 600;
+      padding: 10px 18px; border-radius: 999px;
+      opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 600px) {
+      form { flex-direction: column; }
+      .btn { width: 100%; }
+      .steps { grid-template-columns: 1fr; }
+      header.hero { padding-top: 32px; }
+      .hero p { font-size: 16px; }
+      .link-item .icon-btn span { display: none; }
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Link Shortener</h1>
-    <p class="sub">Paste a long URL and get a short link.</p>
+  <div class="container">
+    <nav>
+      <a href="/" class="logo">
+        <span class="logo-mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M10 14l4-4"/><path d="M8.5 11.5l-2 2a3.5 3.5 0 005 5l2-2"/><path d="M15.5 12.5l2-2a3.5 3.5 0 00-5-5l-2 2"/></svg>
+        </span>
+        Snip
+      </a>
+      <a class="gh-link" href="https://github.com/Anu7891/link-shortener" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 00-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 015.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0012 .5z"/></svg>
+        GitHub
+      </a>
+    </nav>
 
-    <form id="form">
-      <input id="url" type="text" placeholder="https://example.com/very/long/link" required />
-      <button id="submit" type="submit">Shorten</button>
-    </form>
+    <header class="hero">
+      <div class="badge">Free &amp; open source</div>
+      <h1>Long links, <span class="grad">made short.</span></h1>
+      <p>Paste any URL and get a clean, shareable link in one click.</p>
+    </header>
 
-    <div class="result" id="result">
-      <a id="shortLink" href="#" target="_blank" rel="noopener"></a>
-      <button id="copy" type="button">Copy</button>
-    </div>
-    <div class="error" id="error"></div>
+    <main>
+      <div class="card">
+        <form id="form" novalidate>
+          <div class="input-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+            <input id="url" type="text" placeholder="Paste a long URL here…" autocomplete="off" spellcheck="false" />
+          </div>
+          <button id="submit" class="btn" type="submit">
+            <span class="spinner"></span>
+            <span class="btn-text">Shorten</span>
+          </button>
+        </form>
+
+        <div class="demo-row">
+          <span>Try a demo:</span>
+          <button type="button" class="chip" data-url="https://www.amazon.in/s?k=wireless+headphones&amp;rh=n%3A1388921031&amp;ref=nb_sb_noss">Amazon search</button>
+          <button type="button" class="chip" data-url="https://www.youtube.com/results?search_query=javascript+tutorial+for+beginners+full+course">YouTube search</button>
+          <button type="button" class="chip" data-url="https://github.com/Anu7891/link-shortener/blob/main/README.md">GitHub README</button>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="result" id="result">
+          <div class="result-label">Your short link</div>
+          <div class="result-main">
+            <a id="shortLink" href="#" target="_blank" rel="noopener"></a>
+            <button id="copy" class="icon-btn primary" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copy
+            </button>
+            <a id="openLink" class="icon-btn" href="#" target="_blank" rel="noopener">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
+              Open
+            </a>
+          </div>
+          <div class="result-orig" id="origLink"></div>
+        </div>
+      </div>
+
+      <section id="recent">
+        <div class="section-head">
+          <h2>Your recent links</h2>
+          <button class="link-btn" id="clearAll" type="button" hidden>Clear list</button>
+        </div>
+        <div class="links-list" id="linksList"></div>
+      </section>
+
+      <section id="how">
+        <div class="section-head"><h2>How it works</h2></div>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <h3>Paste</h3>
+            <p>Drop in any long link, or tap a demo above.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <h3>Shorten</h3>
+            <p>Get a unique 6-character short link instantly.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <h3>Share &amp; track</h3>
+            <p>Copy it anywhere and see how many clicks it gets.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Built by <a href="https://github.com/Anu7891" target="_blank" rel="noopener">Anubhav Singh</a> · Node.js, Vercel &amp; Upstash Redis
+    </footer>
   </div>
 
-  <script>
-    const form = document.getElementById("form");
-    const urlInput = document.getElementById("url");
-    const submitBtn = document.getElementById("submit");
-    const result = document.getElementById("result");
-    const shortLink = document.getElementById("shortLink");
-    const copyBtn = document.getElementById("copy");
-    const errorBox = document.getElementById("error");
+  <div class="toast" id="toast"></div>
 
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const form = $("form"), urlInput = $("url"), submitBtn = $("submit");
+    const result = $("result"), shortLink = $("shortLink"), openLink = $("openLink");
+    const origLink = $("origLink"), copyBtn = $("copy"), errorBox = $("error");
+    const linksList = $("linksList"), clearAll = $("clearAll"), toast = $("toast");
+
+    const STORAGE_KEY = "snip_recent_links";
+    const MAX_RECENT = 10;
+
+    // ---------- storage (localStorage, safe) ----------
+    function loadRecent() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
+    }
+    function saveRecent(list) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, MAX_RECENT))); } catch {}
+    }
+
+    // ---------- helpers ----------
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast.t);
+      showToast.t = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Copied to clipboard ✓");
+      } catch {
+        showToast("Couldn't copy — select and copy manually");
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function setLoading(on) {
+      submitBtn.disabled = on;
+      submitBtn.classList.toggle("loading", on);
+      submitBtn.querySelector(".btn-text").textContent = on ? "Shortening…" : "Shorten";
+    }
+
+    // ---------- render recent ----------
+    function renderRecent() {
+      const list = loadRecent();
+      clearAll.hidden = list.length === 0;
+      if (!list.length) {
+        linksList.innerHTML = '<div class="empty">No links yet. Shorten one above, or try a demo link.</div>';
+        return;
+      }
+      linksList.innerHTML = list.map((l) => `
+        <div class="link-item" data-code="${escapeHtml(l.code)}">
+          <div class="link-info">
+            <a class="link-short" href="${escapeHtml(l.shortUrl)}" target="_blank" rel="noopener">${escapeHtml(l.shortUrl.replace(/^https?:\/\//, ""))}</a>
+            <div class="link-long" title="${escapeHtml(l.url)}">${escapeHtml(l.url)}</div>
+          </div>
+          <div class="clicks"><span class="clicks-num">–</span><small>clicks</small></div>
+          <button class="icon-btn copy-item" type="button" data-url="${escapeHtml(l.shortUrl)}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            <span>Copy</span>
+          </button>
+        </div>`).join("");
+      refreshClicks(list);
+    }
+
+    async function refreshClicks(list) {
+      await Promise.all(list.map(async (l) => {
+        const el = linksList.querySelector(`[data-code="${CSS.escape(l.code)}"] .clicks-num`);
+        if (!el) return;
+        try {
+          const res = await fetch(`/api/stats/${encodeURIComponent(l.code)}`);
+          if (!res.ok) throw new Error();
+          const data = await res.json();
+          el.textContent = data.clicks;
+        } catch {
+          el.textContent = "–";
+        }
+      }));
+    }
+
+    // ---------- events ----------
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       errorBox.style.display = "none";
-      result.style.display = "none";
 
       let url = urlInput.value.trim();
-      if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+      if (!url) {
+        errorBox.textContent = "Please paste a URL first.";
+        errorBox.style.display = "block";
+        urlInput.focus();
+        return;
+      }
+      if (!/^https?:\/\//i.test(url)) url = "https://" + url;
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = "...";
+      setLoading(true);
       try {
         const res = await fetch("/api/shorten", {
           method: "POST",
@@ -114,27 +436,55 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Something went wrong");
 
-        shortLink.href = data.shortUrl;
-        shortLink.textContent = data.shortUrl;
-        result.style.display = "flex";
-        copyBtn.textContent = "Copy";
+        shortLink.href = openLink.href = data.shortUrl;
+        shortLink.textContent = data.shortUrl.replace(/^https?:\/\//, "");
+        origLink.textContent = "→ " + data.url;
+        origLink.title = data.url;
+        result.style.display = "none";
+        void result.offsetWidth; // restart animation
+        result.style.display = "block";
+
+        const list = loadRecent().filter((l) => l.code !== data.code);
+        list.unshift({ code: data.code, shortUrl: data.shortUrl, url: data.url, createdAt: Date.now() });
+        saveRecent(list);
+        renderRecent();
+        urlInput.value = "";
       } catch (err) {
         errorBox.textContent = err.message;
         errorBox.style.display = "block";
       } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Shorten";
+        setLoading(false);
       }
     });
 
-    copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(shortLink.textContent);
-        copyBtn.textContent = "Copied!";
-      } catch {
-        copyBtn.textContent = "Copy failed";
-      }
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        urlInput.value = chip.dataset.url;
+        form.requestSubmit();
+      });
     });
+
+    copyBtn.addEventListener("click", () => copyText(shortLink.href));
+
+    linksList.addEventListener("click", (e) => {
+      const btn = e.target.closest(".copy-item");
+      if (btn) copyText(btn.dataset.url);
+    });
+
+    // refresh click counts when a recent short link is opened
+    linksList.addEventListener("click", (e) => {
+      if (e.target.closest(".link-short")) setTimeout(() => refreshClicks(loadRecent()), 1500);
+    });
+    shortLink.addEventListener("click", () => setTimeout(() => refreshClicks(loadRecent()), 1500));
+    openLink.addEventListener("click", () => setTimeout(() => refreshClicks(loadRecent()), 1500));
+
+    clearAll.addEventListener("click", () => {
+      saveRecent([]);
+      renderRecent();
+      showToast("List cleared");
+    });
+
+    renderRecent();
   </script>
 </body>
 </html>
