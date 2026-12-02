@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Link Shortener</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #f4f5f7;
+      color: #1f2328;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #fff;
+      width: 100%;
+      max-width: 520px;
+      padding: 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+    h1 { font-size: 26px; margin-bottom: 6px; }
+    p.sub { color: #656d76; margin-bottom: 24px; }
+    form { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 15px;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      outline: none;
+    }
+    input:focus { border-color: #2563eb; }
+    button {
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      background: #2563eb;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    button:disabled { opacity: 0.6; cursor: default; }
+    .result {
+      display: none;
+      margin-top: 20px;
+      padding: 14px;
+      background: #f0f6ff;
+      border: 1px solid #cfe0ff;
+      border-radius: 8px;
+      align-items: center;
+      gap: 10px;
+    }
+    .result a {
+      flex: 1;
+      color: #2563eb;
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .result button { padding: 8px 14px; font-size: 14px; }
+    .error { color: #cf222e; margin-top: 14px; display: none; }
+    @media (max-width: 480px) { form { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Link Shortener</h1>
+    <p class="sub">Paste a long URL and get a short link.</p>
+
+    <form id="form">
+      <input id="url" type="text" placeholder="https://example.com/very/long/link" required />
+      <button id="submit" type="submit">Shorten</button>
+    </form>
+
+    <div class="result" id="result">
+      <a id="shortLink" href="#" target="_blank" rel="noopener"></a>
+      <button id="copy" type="button">Copy</button>
+    </div>
+    <div class="error" id="error"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("form");
+    const urlInput = document.getElementById("url");
+    const submitBtn = document.getElementById("submit");
+    const result = document.getElementById("result");
+    const shortLink = document.getElementById("shortLink");
+    const copyBtn = document.getElementById("copy");
+    const errorBox = document.getElementById("error");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBox.style.display = "none";
+      result.style.display = "none";
+
+      let url = urlInput.value.trim();
+      if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "...";
+      try {
+        const res = await fetch("/api/shorten", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Something went wrong");
+
+        shortLink.href = data.shortUrl;
+        shortLink.textContent = data.shortUrl;
+        result.style.display = "flex";
+        copyBtn.textContent = "Copy";
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Shorten";
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(shortLink.textContent);
+        copyBtn.textContent = "Copied!";
+      } catch {
+        copyBtn.textContent = "Copy failed";
+      }
+    });
+  </script>
+</body>
+</html>
