@@ -60,8 +60,9 @@ function Dashboard() {
   }
 
   return (
-    <div className="app">
+    <>
       <Header theme={theme} onThemeChange={setTheme} />
+      <div className="app">
       <main className="main">
         <CreateLinkForm onCreated={handleCreated} onShowQr={setQrLink} />
         <LinksTable links={links} loadingStats={loadingStats} highlight={highlight} onShowQr={setQrLink} onRemove={handleRemove} />
@@ -77,8 +78,9 @@ function Dashboard() {
           Press <kbd>/</kbd> to start typing a link
         </span>
       </footer>
+      </div>
       <QrDialog link={qrLink} onClose={() => setQrLink(null)} />
-    </div>
+    </>
   );
 }
 

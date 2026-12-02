@@ -64,7 +64,7 @@ export function LinksTable({ links, loadingStats, highlight, onShowQr, onRemove 
           <label className="search">
             <SearchIcon />
             <span className="sr-only">Search links</span>
-            <input type="search" placeholder="Search links" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input type="search" inputMode="search" enterKeyHint="search" placeholder="Search links" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
         )}
       </div>
@@ -88,7 +88,7 @@ export function LinksTable({ links, loadingStats, highlight, onShowQr, onRemove 
                 <th scope="col" className="num">
                   Clicks
                 </th>
-                <th scope="col" className="hide-sm">
+                <th scope="col">
                   Created
                 </th>
                 <th scope="col">
@@ -116,10 +116,10 @@ export function LinksTable({ links, loadingStats, highlight, onShowQr, onRemove 
                     {loadingStats && l.clicks === undefined ? <span className="skeleton" /> : formatCount(l.clicks ?? 0)}
                     {l.lastClickedAt && <span className="num__sub hide-sm">last {timeAgo(l.lastClickedAt)}</span>}
                   </td>
-                  <td className="hide-sm muted" title={fullDate(l.createdAt)}>
+                  <td className="muted cell-created" title={fullDate(l.createdAt)}>
                     {timeAgo(l.createdAt)}
                   </td>
-                  <td>
+                  <td className="cell-actions">
                     <div className="row-actions">
                       <button type="button" className="icon-btn" onClick={() => copy(l.shortUrl)} aria-label={`Copy /${l.code}`} title="Copy">
                         <CopyIcon />
@@ -127,7 +127,7 @@ export function LinksTable({ links, loadingStats, highlight, onShowQr, onRemove 
                       <button type="button" className="icon-btn" onClick={() => onShowQr(l)} aria-label={`QR code for /${l.code}`} title="QR code">
                         <QrIcon />
                       </button>
-                      <a className="icon-btn hide-sm" href={l.shortUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open /${l.code}`} title="Open">
+                      <a className="icon-btn" href={l.shortUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open /${l.code}`} title="Open">
                         <ExternalIcon />
                       </a>
                       <button

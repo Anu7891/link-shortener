@@ -141,7 +141,8 @@ export function CreateLinkForm({ onCreated, onShowQr }: Props) {
         <div className="created" key={created.code}>
           <div className="created__text">
             <a className="created__short" href={created.shortUrl} target="_blank" rel="noopener noreferrer">
-              {displayUrl(created.shortUrl)}
+              <span className="created__host">{displayUrl(created.shortUrl).slice(0, -created.code.length - 1)}</span>
+              <span className="created__code">/{created.code}</span>
             </a>
             <span className="created__dest" title={created.url}>
               {displayUrl(created.url)}
