@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "rewrites": [
+    { "source": "/api/stats/:code", "destination": "/api/stats?code=:code" },
+    { "source": "/:code([a-zA-Z0-9]{1,32})", "destination": "/api/redirect?code=:code" }
+  ]
+}
