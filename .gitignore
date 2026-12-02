@@ -1,4 +1,7 @@
 node_modules/
+dist/
 links.json
-.env
+.env*
+.vercel
 .DS_Store
+*.tsbuildinfo

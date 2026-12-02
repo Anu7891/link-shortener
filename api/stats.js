@@ -1,13 +1,21 @@
-const { getLink } = require("../lib/store");
+import { getLink, getLinks } from "../lib/store.js";
+import { sendJson } from "../lib/http.js";
 
-module.exports = async (req, res) => {
-  const code = req.query.code;
+// GET /api/stats/:code      -> one link
+// GET /api/stats?codes=a,b  -> many links (max 50)
+export default async function handler(req, res) {
+  const query = req.query || Object.fromEntries(new URL(req.url, "http://x").searchParams);
+
   try {
-    const link = await getLink(code);
-    if (!link) return res.status(404).json({ error: "Link not found" });
-    return res.status(200).json({ code, ...link });
+    if (query.codes) {
+      const links = await getLinks(String(query.codes).split(","));
+      return sendJson(res, 200, { links });
+    }
+    const link = await getLink(query.code);
+    if (!link) return sendJson(res, 404, { error: "Link not found." });
+    return sendJson(res, 200, link);
   } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: "Server error" });
+    console.error("stats failed", err);
+    return sendJson(res, 500, { error: "Couldn't load stats." });
   }
-};
+}

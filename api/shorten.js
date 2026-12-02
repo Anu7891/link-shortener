@@ -1,32 +1,30 @@
-const { createLink, isValidUrl } = require("../lib/store");
+import { createLink, AliasTakenError } from "../lib/store.js";
+import { validateUrl, validateAlias } from "../lib/validate.js";
+import { sendJson, readJsonBody, requestHost, requestOrigin } from "../lib/http.js";
 
-module.exports = async (req, res) => {
+// POST /api/shorten  { url: string, alias?: string }
+export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
+    return sendJson(res, 405, { error: "Method not allowed." });
   }
 
-  let body = req.body;
-  if (typeof body === "string") {
-    try { body = JSON.parse(body); } catch { body = {}; }
-  }
-  const url = body && body.url;
+  const body = await readJsonBody(req);
 
-  if (!url || !isValidUrl(url)) {
-    return res.status(400).json({ error: "Please enter a valid URL (http:// or https://)" });
-  }
+  const url = validateUrl(body.url, requestHost(req));
+  if (!url.ok) return sendJson(res, 400, { error: url.error, field: "url" });
+
+  const alias = validateAlias(body.alias);
+  if (!alias.ok) return sendJson(res, 400, { error: alias.error, field: "alias" });
 
   try {
-    const link = await createLink(url);
-    const proto = req.headers["x-forwarded-proto"] || req.protocol || "https";
-    const host = req.headers["x-forwarded-host"] || req.headers.host;
-    return res.status(201).json({
-      code: link.code,
-      shortUrl: `${proto}://${host}/${link.code}`,
-      url: link.url,
-    });
+    const link = await createLink(url.url, alias.alias);
+    return sendJson(res, 201, { ...link, shortUrl: `${requestOrigin(req)}/${link.code}` });
   } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: "Server error, please try again" });
+    if (err instanceof AliasTakenError) {
+      return sendJson(res, 409, { error: err.message, field: "alias" });
+    }
+    console.error("shorten failed", err);
+    return sendJson(res, 500, { error: "Something went wrong on our side. Try again." });
   }
-};
+}
