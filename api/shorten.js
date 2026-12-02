@@ -18,7 +18,7 @@ module.exports = async (req, res) => {
 
   try {
     const link = await createLink(url);
-    const proto = req.headers["x-forwarded-proto"] || "https";
+    const proto = req.headers["x-forwarded-proto"] || req.protocol || "https";
     const host = req.headers["x-forwarded-host"] || req.headers.host;
     return res.status(201).json({
       code: link.code,
